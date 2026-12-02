@@ -33,18 +33,20 @@ export default async function OrderPage() {
     : 0;
 
   return (
-    <div className="space-y-6 pb-16 lg:pb-0">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Hallo {user.name?.split(" ")[0]} 👋</h1>
-        <p className="text-black/60">Wähle, was du möchtest. Nach Bestellschluss bestellen wir gemeinsam.</p>
-        <details className="group mt-2 text-sm">
-          <summary className="cursor-pointer list-none text-leaf-700 hover:underline">
-            <span className="inline-block transition group-open:rotate-90">›</span> So funktioniert&apos;s
-          </summary>
-          <ul className="mt-2 list-disc space-y-1 pl-5 text-black/70">
+    <div className="space-y-12 pb-20 lg:pb-0">
+      <div className="space-y-4">
+        <p className="font-bold">Hallo {user.name?.split(" ")[0]}</p>
+        <RoundBanner
+          deadline={open.deadline}
+          orderValueRappen={allocation.orderValueRappen}
+          people={lines.size}
+        />
+        <details className="group max-w-3xl">
+          <summary className="action-link list-none">So funktioniert&apos;s</summary>
+          <ul className="mt-4 list-disc space-y-1.5 pl-5">
             <li>Bestellt wird nur in ganzen Kartons, so wie biofüralle es verlangt.</li>
             <li>
-              Was nicht in einen vollen Karton passt, fällt raus – <b>wer zuletzt bestellt hat, zuerst</b>. Diese
+              Was nicht in einen vollen Karton passt, fällt raus: <b>Wer zuletzt bestellt hat, zuerst.</b> Diese
               Stück kommen automatisch mit Vorrang in die nächste Woche.
             </li>
             <li>
@@ -55,95 +57,102 @@ export default async function OrderPage() {
         </details>
       </div>
 
-      {prev?.status === "carried_over" && (
-        <Notice tone="amber">
-          Letzte Woche wurde der Mindestbestellwert nicht erreicht ({chf(prev.orderValueRappen ?? 0)}). Alle
-          Bestellungen wurden in diese Runde übernommen.
-        </Notice>
-      )}
-
-      {lastView && lastTotal > 0 && (
-        <Notice tone={last!.status === "ordered" ? "green" : "blue"}>
-          Runde vom {formatDate(last!.deadline)}:{" "}
-          {last!.status === "ordered" ? "bei biofüralle bestellt" : "wird demnächst bestellt"}. Du bekommst{" "}
-          {lastView.products
-            .filter((p) => (lastMine?.get(p.id)?.allocated ?? 0) > 0)
-            .map((p) => `${lastMine!.get(p.id)!.allocated}× ${p.name}`)
-            .join(", ")}{" "}
-          für <b>{chf(lastTotal)}</b>.
-        </Notice>
-      )}
-
-      <RoundBanner
-        deadline={open.deadline}
-        orderValueRappen={allocation.orderValueRappen}
-        people={lines.size}
-      />
-
-      <div className="grid gap-6 lg:grid-cols-[1fr_300px]">
-        <div className="grid h-fit gap-4 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
-          <div className="sm:col-span-2 lg:col-span-1 xl:col-span-2">
-            <AddProductForm startOpen={products.length === 0} />
-          </div>
-          {products.length === 0 && (
-            <p className="rounded-2xl bg-white p-5 text-sm text-black/60 shadow-sm sm:col-span-2 lg:col-span-1 xl:col-span-2">
-              Noch keine Produkte. Füge das erste mit einem Link von biofüralle hinzu.
+      {(prev?.status === "carried_over" || (lastView && lastTotal > 0)) && (
+        <div className="space-y-3">
+          {prev?.status === "carried_over" && (
+            <p className="notice tone-sesam">
+              Letzte Woche kam der Gratisversand nicht zustande ({chf(prev.orderValueRappen ?? 0)}). Alle
+              Bestellungen sind in diese Runde übernommen.
             </p>
           )}
-          {products.map((p) => {
-            const s = allocation.products.get(p.id)!;
-            const l = mine.get(p.id);
-            return (
-              <ProductCard
-                key={p.id}
-                product={p}
-                total={s.total}
-                myQty={l?.requested ?? 0}
-                myAllocated={l?.allocated ?? 0}
-                open
-              />
-            );
-          })}
+          {lastView && lastTotal > 0 && (
+            <p className={`notice ${last!.status === "ordered" ? "tone-minze" : "tone-lavendel"}`}>
+              Runde vom {formatDate(last!.deadline)}:{" "}
+              {last!.status === "ordered" ? "bei biofüralle bestellt" : "wird demnächst bestellt"}. Du bekommst{" "}
+              {lastView.products
+                .filter((p) => (lastMine?.get(p.id)?.allocated ?? 0) > 0)
+                .map((p) => `${lastMine!.get(p.id)!.allocated}× ${p.name}`)
+                .join(", ")}{" "}
+              für <b>{chf(lastTotal)}</b>.
+            </p>
+          )}
         </div>
+      )}
 
-        <aside id="deine-bestellung" className="h-fit scroll-mt-20 space-y-3 rounded-2xl border border-black/5 bg-white p-5 shadow-sm lg:sticky lg:top-20">
-          <h2 className="font-semibold">Deine Bestellung</h2>
-          {myLines.length === 0 ? (
-            <p className="text-sm text-black/50">Noch nichts ausgewählt.</p>
+      <div className="grid gap-8 lg:grid-cols-[1fr_320px]">
+        <section className="min-w-0 space-y-5" aria-labelledby="produkte">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <h2 id="produkte" className="title text-[32px]">
+              Produkte
+            </h2>
+          </div>
+          <AddProductForm startOpen={products.length === 0} />
+          {products.length === 0 ? (
+            <p>Noch keine Produkte. Füge das erste mit einem Link von biofüralle hinzu.</p>
           ) : (
-            <ul className="space-y-2 text-sm">
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+              {products.map((p) => {
+                const s = allocation.products.get(p.id)!;
+                const l = mine.get(p.id);
+                return (
+                  <ProductCard
+                    key={p.id}
+                    product={p}
+                    total={s.total}
+                    myQty={l?.requested ?? 0}
+                    myAllocated={l?.allocated ?? 0}
+                    open
+                  />
+                );
+              })}
+            </div>
+          )}
+        </section>
+
+        <aside
+          id="deine-bestellung"
+          aria-labelledby="deine-bestellung-titel"
+          className="card h-fit scroll-mt-28 space-y-4 p-6 lg:sticky lg:top-28"
+        >
+          <h2 id="deine-bestellung-titel" className="title text-[22px]">
+            Deine Bestellung
+          </h2>
+          {myLines.length === 0 ? (
+            <p>Noch nichts ausgewählt.</p>
+          ) : (
+            <ul className="space-y-3">
               {myLines.map(({ p, l }) => (
-                <li key={p.id} className="flex justify-between gap-2">
-                  <span>
-                    <span className="tabular font-medium">{l!.requested}×</span> {p.name}
+                <li key={p.id} className="flex justify-between gap-3">
+                  <span className="min-w-0">
+                    <span className="tabular font-bold">{l!.requested}×</span> {p.name}
                     {l!.allocated < l!.requested && (
-                      <span className="block text-xs text-amber-800">
-                        {l!.requested - l!.allocated} Stk noch nicht in vollem Karton
+                      <span className="mt-1 block">
+                        <span className="status tone-sesam">
+                          {l!.requested - l!.allocated} Stk noch ohne vollen Karton
+                        </span>
                       </span>
                     )}
                   </span>
-                  <span className="tabular text-black/70">{chf(l!.requested * p.priceRappen)}</span>
+                  <span className="tabular shrink-0">{chf(l!.requested * p.priceRappen)}</span>
                 </li>
               ))}
             </ul>
           )}
-          <div className="space-y-1 border-t border-black/5 pt-3 text-sm">
+          <dl className="space-y-1 border-t border-line pt-4">
             <div className="flex justify-between">
-              <span className="text-black/60">Gewünscht</span>
-              <span className="tabular">{chf(myRequested)}</span>
+              <dt>Gewünscht</dt>
+              <dd className="tabular">{chf(myRequested)}</dd>
             </div>
-            <div className="flex justify-between font-semibold">
-              <span>Sicher dabei</span>
-              <span className="tabular">{chf(myAllocated)}</span>
+            <div className="flex items-baseline justify-between">
+              <dt className="font-bold">Sicher dabei</dt>
+              <dd className="title tabular text-[22px]">{chf(myAllocated)}</dd>
             </div>
-          </div>
+          </dl>
           {hasCarried && (
-            <p className="rounded-lg bg-leaf-50 px-3 py-2 text-xs text-leaf-900">
-              Ein Teil deiner Bestellung stammt aus einer früheren Runde und hat Vorrang.
-            </p>
+            <p className="text-sm">Ein Teil deiner Bestellung stammt aus einer früheren Runde und hat Vorrang.</p>
           )}
-          <Link href="/uebersicht" className="block text-sm text-leaf-700 hover:underline">
-            Wer bestellt was? →
+          <Link href="/uebersicht" className="action-link tone-minze">
+            Wer bestellt was?
           </Link>
         </aside>
       </div>
@@ -151,23 +160,14 @@ export default async function OrderPage() {
       {myLines.length > 0 && (
         <a
           href="#deine-bestellung"
-          className="fixed inset-x-3 bottom-3 z-10 flex items-center justify-between rounded-2xl bg-foreground px-4 py-3 text-sm text-white shadow-lg lg:hidden"
+          className="fixed inset-x-3 bottom-3 z-10 flex items-center justify-between rounded-[16px] border border-line-strong bg-raised px-4 py-3 lg:hidden"
         >
-          <span>
+          <span className="truncate">
             Deine Bestellung · {myLines.length} {myLines.length === 1 ? "Produkt" : "Produkte"}
           </span>
-          <span className="tabular font-semibold">{chf(myRequested)} ↓</span>
+          <span className="tabular shrink-0 pl-3 font-bold whitespace-nowrap">{chf(myRequested)} ↓</span>
         </a>
       )}
     </div>
   );
-}
-
-function Notice({ tone, children }: { tone: "amber" | "green" | "blue"; children: React.ReactNode }) {
-  const cls = {
-    amber: "bg-amber-50 text-amber-900 ring-amber-200",
-    green: "bg-leaf-50 text-leaf-900 ring-leaf-200",
-    blue: "bg-sky-50 text-sky-900 ring-sky-200",
-  }[tone];
-  return <div className={`rounded-xl px-4 py-3 text-sm ring-1 ${cls}`}>{children}</div>;
 }

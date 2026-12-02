@@ -10,20 +10,20 @@ export default async function OverviewPage() {
   const people = new Set(view.chunks.map((c) => c.userId)).size;
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Wer bestellt was?</h1>
-        <p className="text-black/60">
-          Aktuelle Runde. Gelbe Zahlen sind Stück, die noch keinen vollen Karton füllen – „fix“ zeigt, wie viele
-          davon stand jetzt bestellt würden.
-        </p>
-      </div>
+    <div className="space-y-12">
       <RoundBanner
         deadline={open.deadline}
         orderValueRappen={view.allocation.orderValueRappen}
         people={people}
+        title="Wer bestellt was?"
       />
-      <PeopleMatrix view={view} highlightUserId={user.id} />
+      <section className="space-y-4">
+        <p className="max-w-3xl">
+          Stand jetzt in der laufenden Runde. Steht hinter einer Zahl «davon X sicher», passt der Rest noch in
+          keinen vollen Karton.
+        </p>
+        <PeopleMatrix view={view} highlightUserId={user.id} />
+      </section>
     </div>
   );
 }

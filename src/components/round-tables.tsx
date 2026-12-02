@@ -2,8 +2,6 @@ import { linesByUser } from "@/lib/allocation";
 import { chf } from "@/lib/money";
 import type { RoundView } from "@/lib/rounds";
 
-const th = "px-3 py-2 text-left text-xs font-medium uppercase tracking-wide text-black/50";
-const td = "px-3 py-2";
 
 /** Wer bestellt was – Personen × Produkte. */
 export function PeopleMatrix({ view, highlightUserId }: { view: RoundView; highlightUserId?: string }) {
@@ -13,22 +11,23 @@ export function PeopleMatrix({ view, highlightUserId }: { view: RoundView; highl
     .sort((a, b) => a.name.localeCompare(b.name, "de"));
 
   if (people.length === 0) {
-    return <p className="rounded-2xl bg-white p-6 text-sm text-black/50">Noch keine Bestellungen in dieser Runde.</p>;
+    return <p className="card p-6">Noch keine Bestellungen in dieser Runde.</p>;
   }
 
   return (
-    <div className="overflow-x-auto rounded-2xl border border-black/5 bg-white shadow-sm">
-      <table className="w-full min-w-[720px] text-sm">
-        <thead className="border-b border-black/5 bg-black/[.02]">
+    <div className="table-wrap">
+      <table className="min-w-[720px]">
+        <caption className="sr-only">Bestellungen pro Person und Produkt</caption>
+        <thead>
           <tr>
-            <th className={th}>Person</th>
+            <th >Person</th>
             {view.products.map((p) => (
-              <th key={p.id} className={`${th} text-center`}>
+              <th key={p.id} className="text-center">
                 {p.name}
-                <span className="block font-normal normal-case text-black/40">{p.packSize}er</span>
+                <span className="block font-normal">{p.packSize}er</span>
               </th>
             ))}
-            <th className={`${th} text-right`}>Betrag</th>
+            <th className="text-right">Betrag</th>
           </tr>
         </thead>
         <tbody>
@@ -38,44 +37,52 @@ export function PeopleMatrix({ view, highlightUserId }: { view: RoundView; highl
             return (
               <tr
                 key={u.id}
-                className={`border-b border-black/5 last:border-0 ${u.id === highlightUserId ? "bg-leaf-50/60" : ""}`}
+                className={u.id === highlightUserId ? "bg-hover" : ""}
               >
-                <td className={`${td} font-medium`}>{u.name}</td>
+                <td className="font-bold">
+                  {u.name}
+                  {u.id === highlightUserId && <span className="font-normal"> (du)</span>}
+                </td>
                 {view.products.map((p) => {
                   const l = m.get(p.id);
-                  if (!l?.requested) return <td key={p.id} className={`${td} text-center text-black/20`}>–</td>;
+                  if (!l?.requested)
+                    return (
+                      <td key={p.id} className="text-center" aria-label="nichts">
+                        –
+                      </td>
+                    );
                   const cut = l.requested - l.allocated;
                   return (
-                    <td key={p.id} className={`${td} tabular text-center`}>
-                      <span className={cut ? "text-amber-800" : ""}>{l.requested}</span>
+                    <td key={p.id} className="tabular text-center">
+                      <b>{l.requested}</b>
                       {cut > 0 && (
-                        <span className="ml-1 text-xs text-amber-700" title="Stück noch nicht in vollem Karton">
-                          ({l.allocated} fix)
+                        <span className="mt-1 block" title="Stück noch nicht in vollem Karton">
+                          <span className="status tone-sesam">davon {l.allocated} sicher</span>
                         </span>
                       )}
                     </td>
                   );
                 })}
-                <td className={`${td} tabular text-right`}>{chf(sum)}</td>
+                <td className="tabular text-right">{chf(sum)}</td>
               </tr>
             );
           })}
         </tbody>
-        <tfoot className="border-t border-black/10 bg-black/[.02] font-medium">
+        <tfoot>
           <tr>
-            <td className={td}>Total</td>
+            <td>Total</td>
             {view.products.map((p) => {
               const s = view.allocation.products.get(p.id)!;
               return (
-                <td key={p.id} className={`${td} tabular text-center`}>
+                <td key={p.id} className="tabular text-center">
                   {s.total}
-                  <span className="block text-xs font-normal text-black/50">
+                  <span className="block font-normal">
                     {s.cartons} Kt.{s.leftover ? ` +${s.leftover}` : ""}
                   </span>
                 </td>
               );
             })}
-            <td className={`${td} tabular text-right`}>{chf(view.allocation.orderValueRappen)}</td>
+            <td className="tabular text-right">{chf(view.allocation.orderValueRappen)}</td>
           </tr>
         </tfoot>
       </table>
@@ -96,47 +103,48 @@ export function ShopOrderList({ view }: { view: RoundView }) {
   const total = rows.reduce((s, r) => s + r.qty * r.p.priceRappen, 0);
 
   return (
-    <div className="overflow-x-auto rounded-2xl border border-black/5 bg-white shadow-sm">
-      <table className="w-full text-sm">
-        <thead className="border-b border-black/5 bg-black/[.02]">
+    <div className="table-wrap">
+      <table>
+        <caption className="sr-only">Bestellliste für biofüralle.ch</caption>
+        <thead>
           <tr>
-            <th className={th}>Art.-Nr.</th>
-            <th className={th}>Produkt</th>
-            <th className={`${th} text-right`}>Kartons</th>
-            <th className={`${th} text-right`}>Stück</th>
-            <th className={`${th} text-right`}>Betrag</th>
+            <th >Art.-Nr.</th>
+            <th >Produkt</th>
+            <th className="text-right">Kartons</th>
+            <th className="text-right">Stück</th>
+            <th className="text-right">Betrag</th>
           </tr>
         </thead>
         <tbody>
           {rows.length === 0 && (
             <tr>
-              <td colSpan={5} className={`${td} text-black/50`}>
+              <td colSpan={5}>
                 Keine vollen Kartons.
               </td>
             </tr>
           )}
           {rows.map(({ p, qty, cartons }) => (
-            <tr key={p.id} className="border-b border-black/5 last:border-0">
-              <td className={`${td} font-mono text-xs`}>{p.articleNo}</td>
-              <td className={td}>
-                <a href={p.url} target="_blank" rel="noreferrer" className="hover:underline">
+            <tr key={p.id}>
+              <td className="font-mono">{p.articleNo}</td>
+              <td>
+                <a href={p.url} target="_blank" rel="noreferrer" className="link">
                   {p.name} {p.unit} ↗
                 </a>
               </td>
-              <td className={`${td} tabular text-right`}>
+              <td className="tabular text-right">
                 {cartons} × {p.packSize}
               </td>
-              <td className={`${td} tabular text-right font-semibold`}>{qty}</td>
-              <td className={`${td} tabular text-right`}>{chf(qty * p.priceRappen)}</td>
+              <td className="tabular text-right font-bold">{qty}</td>
+              <td className="tabular text-right">{chf(qty * p.priceRappen)}</td>
             </tr>
           ))}
         </tbody>
-        <tfoot className="border-t border-black/10 bg-black/[.02] font-semibold">
+        <tfoot>
           <tr>
-            <td className={td} colSpan={4}>
+            <td colSpan={4}>
               Total
             </td>
-            <td className={`${td} tabular text-right`}>{chf(total)}</td>
+            <td className="tabular text-right">{chf(total)}</td>
           </tr>
         </tfoot>
       </table>
@@ -164,13 +172,13 @@ export function SplitList({ view }: { view: RoundView }) {
   return (
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
       {rows.map((r) => (
-        <div key={r.user.id} className="rounded-xl border border-black/5 bg-white p-4 shadow-sm">
+        <div key={r.user.id} className="card p-5">
           <div className="flex items-baseline justify-between gap-2">
-            <span className="font-semibold">{r.user.name}</span>
-            <span className="tabular font-semibold">{chf(r.sum)}</span>
+            <span className="font-bold">{r.user.name}</span>
+            <span className="title tabular text-[22px]">{chf(r.sum)}</span>
           </div>
-          <p className="text-xs text-black/50">{r.user.email}</p>
-          <ul className="mt-2 space-y-0.5 text-sm">
+          <p className="text-sm">{r.user.email}</p>
+          <ul className="mt-3 space-y-1">
             {r.items.map(({ p, n }) => (
               <li key={p.id}>
                 <span className="tabular">{n}×</span> {p.name}
@@ -179,7 +187,7 @@ export function SplitList({ view }: { view: RoundView }) {
           </ul>
         </div>
       ))}
-      {rows.length === 0 && <p className="text-sm text-black/50">Niemand bekommt etwas aus dieser Runde.</p>}
+      {rows.length === 0 && <p>Niemand bekommt etwas aus dieser Runde.</p>}
     </div>
   );
 }

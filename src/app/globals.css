@@ -1,29 +1,300 @@
 @import "tailwindcss";
 
-:root {
-  --background: #f6f5ef;
-  --foreground: #1d2a1f;
+/*
+ * smartive Brand: dunkler Canvas, helle Schrift in voller Deckkraft,
+ * vier Akzente nur für kleine Status-Elemente, Inter Display 800 für Titel.
+ * Fonts: ./fonts (Lizenz: ./fonts/OFL.txt)
+ */
+
+@font-face {
+  font-family: "Inter Display";
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url("./fonts/InterDisplay-ExtraBold.woff2") format("woff2");
+}
+@font-face {
+  font-family: Inter;
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("./fonts/inter-latin-wght-normal.woff2") format("woff2-variations");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F,
+    U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: Inter;
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("./fonts/inter-latin-ext-wght-normal.woff2") format("woff2-variations");
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF,
+    U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-leaf-50: #f1f7ec;
-  --color-leaf-100: #dfeed3;
-  --color-leaf-200: #c0dea8;
-  --color-leaf-500: #5c9a3a;
-  --color-leaf-600: #487d2b;
-  --color-leaf-700: #386224;
-  --color-leaf-900: #1f3714;
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+@theme {
+  --color-canvas: #262626;
+  --color-raised: #1a1a1a;
+  --color-light: #f8f7f5;
+  --color-sesam: #ffd540;
+  --color-minze: #7dddd1;
+  --color-lavendel: #6986e8;
+  --color-rueebli: #f8935a;
+  /* Linien und deaktivierte Elemente (nie für lesbaren Text) */
+  --color-line: rgb(248 247 245 / 14%);
+  --color-line-strong: rgb(248 247 245 / 32%);
+  --color-disabled: rgb(248 247 245 / 45%);
+  --color-hover: rgb(248 247 245 / 6%);
+
+  --font-sans: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Inter Display", Inter, system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  --radius-sm: 8px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+}
+
+:root {
+  color-scheme: dark;
+}
+
+html {
+  background: var(--color-canvas);
+  color: var(--color-light);
+  letter-spacing: 0;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+::selection {
+  background: var(--color-sesam);
+  color: var(--color-raised);
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-sesam);
+  outline-offset: 3px;
+}
+
+input::placeholder {
+  color: var(--color-disabled);
+}
+
+input[type="checkbox"] {
+  accent-color: var(--color-sesam);
 }
 
 .tabular {
   font-variant-numeric: tabular-nums;
+}
+
+@layer components {
+  /* Titel: Inter Display 800, Laufweite immer 0 */
+  .title {
+    font-family: var(--font-display);
+    font-weight: 800;
+    line-height: 1.1;
+    text-wrap: balance;
+  }
+
+  /* Karte: Black auf Darkness, nie verschachtelt, nie farbig umrandet */
+  .card {
+    background: var(--color-raised);
+    border-radius: var(--radius-lg);
+  }
+
+  /* Signatur: 3D-Knopf – nur für die Hauptaktion eines Bereichs, ohne Icon */
+  .btn-3d {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 48px;
+    padding: 10px 22px;
+    margin: 0 6px 6px 0;
+    border: 3px solid currentColor;
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: var(--color-light);
+    box-shadow: 6px 6px 0 0 currentColor;
+    font-weight: 800;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+      transform 80ms ease,
+      box-shadow 80ms ease;
+  }
+  @media (hover: hover) {
+    .btn-3d:hover:not(:disabled) {
+      transform: translate(6px, 6px);
+      box-shadow: 0 0 0 0 currentColor;
+    }
+  }
+  .btn-3d:active:not(:disabled) {
+    transform: translate(6px, 6px);
+    box-shadow: 0 0 0 0 currentColor;
+  }
+  .btn-3d:focus-visible {
+    outline-offset: 8px;
+  }
+  .btn-3d:disabled {
+    color: var(--color-disabled);
+    box-shadow: none;
+    cursor: not-allowed;
+  }
+
+  /* Nebenaktion: normaler Knopf mit Linie */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 40px;
+    padding: 6px 14px;
+    border: 1px solid var(--color-line-strong);
+    border-radius: var(--radius-md);
+    font-size: 14px;
+    font-weight: 700;
+    white-space: nowrap;
+    transition: background-color 120ms ease;
+  }
+  .btn:hover:not(:disabled) {
+    background: var(--color-hover);
+  }
+  .btn:disabled {
+    color: var(--color-disabled);
+    border-color: var(--color-line);
+    cursor: not-allowed;
+  }
+
+  /* Action Link: fetter Text auf dicker Akzent-Linie */
+  .action-link {
+    position: relative;
+    display: inline-block;
+    padding-bottom: 0.35em;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .action-link::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 100%;
+    height: 0.2em;
+    background: var(--tone, var(--color-sesam));
+    transition: width 160ms ease;
+  }
+  .action-link:hover::after {
+    width: 30%;
+  }
+
+  /* Status: Akzentfläche mit schwarzer Schrift, immer mit Text */
+  .status {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    border-radius: var(--radius-sm);
+    padding: 2px 8px;
+    background: var(--tone, var(--color-light));
+    color: var(--color-raised);
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.5;
+  }
+  .notice {
+    border-radius: var(--radius-md);
+    padding: 12px 16px;
+    background: var(--tone, var(--color-lavendel));
+    color: var(--color-raised);
+  }
+  .tone-sesam {
+    --tone: var(--color-sesam);
+  }
+  .tone-minze {
+    --tone: var(--color-minze);
+  }
+  .tone-lavendel {
+    --tone: var(--color-lavendel);
+  }
+  .tone-rueebli {
+    --tone: var(--color-rueebli);
+  }
+
+  /* Formularfelder */
+  .input {
+    width: 100%;
+    min-height: 48px;
+    border: 1px solid var(--color-line-strong);
+    border-radius: var(--radius-sm);
+    background: var(--color-raised);
+    padding: 10px 14px;
+    color: var(--color-light);
+  }
+  .input:focus {
+    outline: 3px solid var(--color-sesam);
+    outline-offset: 0;
+    border-color: transparent;
+  }
+  .input-sm {
+    min-height: 36px;
+    padding: 4px 8px;
+  }
+
+  /* Text-Link im Fliesstext: Textfarbe, dünn unterstrichen */
+  .link {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+  }
+  .link:hover {
+    opacity: 0.75;
+  }
+
+  /* Tabellen */
+  .table-wrap {
+    overflow-x: auto;
+    border-radius: var(--radius-lg);
+    background: var(--color-raised);
+  }
+  .table-wrap table {
+    width: 100%;
+    font-size: 14px;
+  }
+  .table-wrap th {
+    padding: 12px;
+    text-align: left;
+    font-weight: 700;
+    border-bottom: 1px solid var(--color-line);
+  }
+  .table-wrap td {
+    padding: 12px;
+    border-bottom: 1px solid var(--color-line);
+  }
+  .table-wrap tbody tr:last-child td {
+    border-bottom: 0;
+  }
+  .table-wrap .tabular {
+    white-space: nowrap;
+  }
+  .table-wrap tfoot td {
+    border-top: 1px solid var(--color-line-strong);
+    border-bottom: 0;
+    font-weight: 700;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-3d,
+  .action-link::after {
+    transition: none;
+  }
 }

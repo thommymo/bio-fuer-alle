@@ -27,29 +27,21 @@ export function CartonMeter({
         return (
           <div
             key={i}
-            className={`flex gap-px rounded-md p-0.5 ring-1 ${
-              isFull ? "bg-leaf-100 ring-leaf-200" : "bg-white ring-black/10"
-            }`}
+            className="flex gap-px rounded-[6px] border border-line-strong p-0.5"
             title={isFull ? `Karton ${i + 1}: voll` : `Karton ${i + 1}: ${filled}/${packSize}`}
           >
             {Array.from({ length: packSize }, (_, j) => (
               <span
                 key={j}
                 className={`h-4 w-2 rounded-[3px] ${
-                  soldOut
-                    ? "bg-black/10"
-                    : j < filled
-                      ? isFull
-                        ? "bg-leaf-500"
-                        : "bg-amber-400"
-                      : "bg-black/[.07]"
+                  soldOut ? "bg-line" : j < filled ? (isFull ? "bg-minze" : "bg-sesam") : "bg-line"
                 }`}
               />
             ))}
           </div>
         );
       })}
-      {hidden > 0 && <span className="text-xs text-black/50">+{hidden} Kartons</span>}
+      {hidden > 0 && <span className="text-sm">+{hidden} Kartons</span>}
     </div>
   );
 }

@@ -30,7 +30,7 @@ export function Countdown({ deadline }: { deadline: string }) {
 
   const urgent = target - now < 1000 * 60 * 60 * 24;
   return (
-    <span suppressHydrationWarning className={urgent ? "font-semibold text-amber-700" : ""}>
+    <span suppressHydrationWarning className={urgent ? "font-bold" : ""}>
       {remaining(target - now)}
     </span>
   );

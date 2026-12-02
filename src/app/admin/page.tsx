@@ -18,10 +18,10 @@ import { openRoundQtyByProduct } from "@/lib/products";
 import { getOpenRound, listRounds, loadRound } from "@/lib/rounds";
 
 const STATUS: Record<RoundStatus, { label: string; cls: string }> = {
-  open: { label: "offen", cls: "bg-sky-100 text-sky-900" },
-  closed: { label: "zu bestellen", cls: "bg-amber-100 text-amber-900" },
-  ordered: { label: "bestellt", cls: "bg-leaf-100 text-leaf-900" },
-  carried_over: { label: "übertragen (< 300)", cls: "bg-black/5 text-black/60" },
+  open: { label: "offen", cls: "tone-lavendel" },
+  closed: { label: "zu bestellen", cls: "tone-sesam" },
+  ordered: { label: "bestellt", cls: "tone-minze" },
+  carried_over: { label: "übertragen (< 300)", cls: "tone-rueebli" },
 };
 
 export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
@@ -44,23 +44,24 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
   const openQty = await openRoundQtyByProduct(open.id);
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-12">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Admin</h1>
-          <p className="text-black/60">Bestellliste für biofüralle, Aufteilung und Produkte.</p>
+          <h1 className="title text-[40px]">Admin</h1>
+          <p>Bestellliste für biofüralle, Aufteilung und Produkte.</p>
         </div>
-        <nav className="flex flex-wrap gap-1.5">
+        <nav className="flex flex-wrap gap-2" aria-label="Runden">
           {rounds.map((x) => (
             <Link
               key={x.id}
               href={`/admin?round=${x.id}`}
-              className={`rounded-lg px-2.5 py-1.5 text-xs ring-1 transition ${
-                x.id === r.id ? "bg-foreground text-white ring-foreground" : "bg-white ring-black/10 hover:ring-black/30"
+              aria-current={x.id === r.id ? "page" : undefined}
+              className={`flex items-center gap-2 rounded-[16px] border px-3 py-1.5 text-sm font-bold transition ${
+                x.id === r.id ? "border-light bg-hover" : "border-line hover:border-line-strong"
               }`}
             >
               {formatDate(x.deadline)}
-              <span className={`ml-1.5 rounded px-1 py-px ${x.id === r.id ? "bg-white/20" : STATUS[x.status].cls}`}>
+              <span className={`status ${STATUS[x.status].cls}`}>
                 {STATUS[x.status].label}
               </span>
             </Link>
@@ -68,22 +69,22 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
         </nav>
       </div>
 
-      <section className="flex flex-wrap items-center gap-4 rounded-2xl border border-black/5 bg-white p-5 shadow-sm">
+      <section className="card flex flex-wrap items-center gap-6 p-6">
         <div>
-          <p className="text-xs uppercase tracking-wide text-black/50">Runde</p>
-          <p className="text-lg font-semibold">
+          <p className="text-sm font-bold">Runde</p>
+          <p className="title text-[22px]">
             Deadline {formatDeadline(r.deadline)}{" "}
-            <span className={`ml-1 rounded-md px-2 py-0.5 text-sm ${STATUS[r.status].cls}`}>{STATUS[r.status].label}</span>
+            <span className={`status ml-2 align-middle ${STATUS[r.status].cls}`}>{STATUS[r.status].label}</span>
           </p>
-          <p className="text-sm text-black/60">
+          <p className="mt-1">
             Bestellwert {chf(r.status === "open" ? view.allocation.orderValueRappen : (r.orderValueRappen ?? 0))}
             {r.orderedAt && ` · bestellt am ${formatDate(r.orderedAt)}`}
           </p>
         </div>
-        <div className="ml-auto flex gap-2">
+        <div className="ml-auto flex flex-wrap items-center gap-4">
           {r.status === "open" && view.allocation.reachesMinimum && (
             <form action={closeNowAction}>
-              <button className="rounded-lg bg-amber-100 px-3 py-2 text-sm font-medium text-amber-900 hover:bg-amber-200">
+              <button className="btn">
                 Jetzt abschliessen (vor Freitag)
               </button>
             </form>
@@ -91,15 +92,15 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
           {r.status === "closed" && (
             <form action={markOrderedAction}>
               <input type="hidden" name="roundId" value={r.id} />
-              <button className="rounded-lg bg-leaf-600 px-4 py-2 text-sm font-medium text-white hover:bg-leaf-700">
-                ✓ Bei biofüralle bestellt
+              <button className="btn-3d">
+                Als bestellt markieren
               </button>
             </form>
           )}
           {r.status === "ordered" && (
             <form action={reopenOrderedAction}>
               <input type="hidden" name="roundId" value={r.id} />
-              <button className="rounded-lg px-3 py-2 text-sm text-black/60 ring-1 ring-black/10 hover:bg-black/5">
+              <button className="btn">
                 Doch nicht bestellt
               </button>
             </form>
@@ -108,78 +109,77 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
       </section>
 
       {r.status === "carried_over" ? (
-        <p className="rounded-xl bg-black/[.03] p-4 text-sm text-black/60">
+        <p className="notice tone-sesam">
           Diese Runde hat den Mindestbestellwert nicht erreicht. Alle Bestellungen wurden in die nächste Runde
           übernommen.
         </p>
       ) : (
         <>
-          <section className="space-y-3">
-            <h2 className="text-lg font-semibold">
+          <section className="space-y-4">
+            <h2 className="title text-[22px]">
               Bestellliste für biofüralle.ch
-              {r.status === "open" && <span className="ml-2 text-sm font-normal text-black/50">(Prognose)</span>}
+              {r.status === "open" && <span className="status tone-lavendel ml-3 align-middle">Prognose</span>}
             </h2>
             <ShopOrderList view={view} />
           </section>
-          <section className="space-y-3">
-            <h2 className="text-lg font-semibold">Aufteilung</h2>
+          <section className="space-y-4">
+            <h2 className="title text-[22px]">Aufteilung</h2>
             <SplitList view={view} />
           </section>
           {r.status === "open" && (
-            <section className="space-y-3">
-              <h2 className="text-lg font-semibold">Alle Wünsche</h2>
+            <section className="space-y-4">
+              <h2 className="title text-[22px]">Alle Wünsche</h2>
               <PeopleMatrix view={view} />
             </section>
           )}
         </>
       )}
 
-      <section className="space-y-3">
+      <section className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-lg font-semibold">Produkte</h2>
+          <h2 className="title text-[22px]">Produkte</h2>
           <form action={refreshProductsAction}>
-            <button className="rounded-lg px-3 py-1.5 text-sm ring-1 ring-black/10 hover:bg-black/5">
+            <button className="btn">
               ↻ Alle von biofüralle aktualisieren
             </button>
           </form>
         </div>
         {refreshed !== undefined && (
           <div
-            className={`rounded-xl px-4 py-3 text-sm ring-1 ${
-              failed ? "bg-amber-50 text-amber-900 ring-amber-200" : "bg-leaf-50 text-leaf-900 ring-leaf-200"
-            }`}
+            className={`notice ${failed ? "tone-sesam" : "tone-minze"}`}
           >
             {refreshed} Produkte aktualisiert.
             {failed && <span className="mt-1 block whitespace-pre-line">Nicht möglich: {String(failed)}</span>}
           </div>
         )}
-        <div className="overflow-x-auto rounded-2xl border border-black/5 bg-white shadow-sm">
-          <table className="w-full min-w-[840px] text-sm">
-            <thead className="border-b border-black/5 bg-black/[.02] text-left text-xs uppercase tracking-wide text-black/50">
+        <div className="table-wrap">
+          <table className="min-w-[860px]">
+            <caption className="sr-only">Produkte bearbeiten</caption>
+            <thead>
               <tr>
-                <th className="px-3 py-2">Produkt</th>
-                <th className="px-3 py-2">Preis/Stk (CHF)</th>
-                <th className="px-3 py-2">Mindestmenge</th>
-                <th className="px-3 py-2">Karton</th>
-                <th className="px-3 py-2">Vergriffen</th>
-                <th className="px-3 py-2">Aktiv</th>
-                <th className="px-3 py-2" />
+                <th>Produkt</th>
+                <th>Preis/Stk (CHF)</th>
+                <th>Mindestmenge</th>
+                <th>Karton</th>
+                <th>Vergriffen</th>
+                <th>Aktiv</th>
+                <th />
               </tr>
             </thead>
             <tbody>
               {allProducts.map(({ p, addedBy }) => (
-                <tr key={p.id} className="border-b border-black/5 last:border-0">
-                  <td className="px-3 py-2">
-                    {p.name} <span className="text-black/50">{p.unit}</span>
-                    <span className="block text-xs text-black/40">
-                      <a href={p.url} target="_blank" rel="noreferrer" className="font-mono hover:underline">
+                <tr key={p.id}>
+                  <td>
+                    <b>{p.name}</b> {p.unit}
+                    <span className="block">
+                      <a href={p.url} target="_blank" rel="noreferrer" className="link font-mono">
                         {p.articleNo}
                       </a>
                       {addedBy ? ` · von ${addedBy}` : " · Testdaten"}
                       {p.checkedAt && ` · geprüft ${formatDate(p.checkedAt)}`}
                     </span>
                   </td>
-                  <td className="px-3 py-2">
+                  <td>
                     <form id={`product-${p.id}`} action={updateProductAction}>
                       <input type="hidden" name="id" value={p.id} />
                     </form>
@@ -187,40 +187,40 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
                       form={`product-${p.id}`}
                       name="price"
                       defaultValue={(p.priceRappen / 100).toFixed(2)}
-                      className="tabular w-20 rounded-md border border-black/10 px-2 py-1"
+                      className="input input-sm tabular w-24"
                     />
                   </td>
-                  <td className="px-3 py-2">
+                  <td>
                     <input
                       form={`product-${p.id}`}
                       name="minQty"
                       type="number"
                       min={1}
                       defaultValue={p.minQty}
-                      className="tabular w-16 rounded-md border border-black/10 px-2 py-1"
+                      className="input input-sm tabular w-20"
                     />
                   </td>
-                  <td className="px-3 py-2">
+                  <td>
                     <input
                       form={`product-${p.id}`}
                       name="packSize"
                       type="number"
                       min={1}
                       defaultValue={p.packSize}
-                      className="tabular w-16 rounded-md border border-black/10 px-2 py-1"
+                      className="input input-sm tabular w-20"
                     />
                   </td>
-                  <td className="px-3 py-2">
-                    <input form={`product-${p.id}`} type="checkbox" name="soldOut" defaultChecked={p.soldOut} className="size-4" />
+                  <td>
+                    <input form={`product-${p.id}`} type="checkbox" name="soldOut" defaultChecked={p.soldOut} className="size-5" />
                   </td>
-                  <td className="px-3 py-2">
-                    <input form={`product-${p.id}`} type="checkbox" name="active" defaultChecked={p.active} className="size-4" />
+                  <td>
+                    <input form={`product-${p.id}`} type="checkbox" name="active" defaultChecked={p.active} className="size-5" />
                   </td>
-                  <td className="px-3 py-2">
+                  <td>
                     <div className="flex justify-end gap-1.5">
                       <button
                         form={`product-${p.id}`}
-                        className="rounded-md px-2.5 py-1 text-xs ring-1 ring-black/10 hover:bg-black/5"
+                        className="btn"
                       >
                         Speichern
                       </button>
@@ -232,7 +232,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
             </tbody>
           </table>
         </div>
-        <p className="text-xs text-black/50">
+        <p className="max-w-3xl text-sm">
           Neue Produkte fügen alle auf der Bestellseite per Link hinzu. „Aktualisieren“ holt Preise,
           Mindestmengen, Kartongrössen und Verfügbarkeit neu vom Shop. „Aktiv“ abwählen blendet ein Produkt vorübergehend aus. Löschen geht nur, solange in der aktuellen Runde niemand davon bestellt hat.
         </p>

@@ -1,4 +1,4 @@
-# Tofu-Sammelbestellung 🌱
+# Sammelbestellung bei biofüralle.ch
 
 Wöchentliche Sammelbestellung bei [biofueralle.ch](https://biofueralle.ch) fürs Büro.
 

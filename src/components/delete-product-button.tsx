@@ -32,7 +32,7 @@ export function DeleteProductButton({
           if (!res.ok) alert(res.error);
         });
       }}
-      className="rounded-md px-2.5 py-1 text-xs text-red-700 ring-1 ring-red-200 hover:bg-red-50 disabled:cursor-not-allowed disabled:text-black/30 disabled:ring-black/10 disabled:hover:bg-transparent"
+      className="btn"
     >
       {pending ? "Lösche …" : "Löschen"}
     </button>

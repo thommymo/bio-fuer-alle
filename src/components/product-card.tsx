@@ -64,136 +64,116 @@ export function ProductCard({ product: p, total, myQty, myAllocated, open }: Pro
 
   let status: React.ReactNode;
   if (p.soldOut) {
-    status = <span className="text-black/50">Zurzeit vergriffen bei biofüralle</span>;
+    status = <span className="status tone-rueebli">Vergriffen bei biofüralle</span>;
   } else if (previewTotal === 0) {
-    status = (
-      <span className="text-black/60">
-        Noch niemand dabei · ab <b>{p.minQty} Stk</b> wird bestellt
-      </span>
-    );
+    status = <span>Noch niemand dabei. Ab {p.minQty} Stk wird bestellt.</span>;
   } else if (previewCartons === 0) {
-    status = (
-      <span className="text-amber-800">
-        Noch <b>{previewMissing} Stk</b> bis zum ersten Karton
-      </span>
-    );
+    status = <span className="status tone-sesam">Noch {previewMissing} Stk bis zum ersten Karton</span>;
   } else if (previewLeftover === 0) {
     status = (
-      <span className="text-leaf-700">
+      <span className="status tone-minze">
         ✓ {previewCartons} {previewCartons === 1 ? "Karton wird" : "Kartons werden"} bestellt
       </span>
     );
   } else {
     status = (
-      <span>
-        <span className="text-leaf-700">
+      <span className="flex flex-wrap gap-1.5">
+        <span className="status tone-minze">
           ✓ {previewCartons} {previewCartons === 1 ? "Karton" : "Kartons"} sicher
         </span>
-        <span className="text-amber-800">
-          {" "}· noch {previewMissing} Stk für den nächsten
-        </span>
+        <span className="status tone-sesam">noch {previewMissing} Stk für den nächsten</span>
       </span>
     );
   }
 
   return (
-    <article
-      className={`flex flex-col overflow-hidden rounded-2xl border border-black/5 bg-white shadow-sm ${
-        p.soldOut ? "opacity-70" : ""
-      }`}
-    >
-      <div className="flex items-start gap-4 p-4">
-        <div className="relative size-16 shrink-0 overflow-hidden rounded-xl bg-leaf-50">
-          <Image src={p.imageUrl} alt="" fill sizes="64px" className="object-contain p-1" />
+    <article className={`card flex flex-col p-5 ${p.soldOut ? "opacity-60" : ""}`}>
+      <div className="flex items-start gap-4">
+        <div className="relative size-20 shrink-0 overflow-hidden rounded-[16px] bg-light">
+          <Image src={p.imageUrl} alt="" fill sizes="80px" className="object-contain p-1.5" />
         </div>
         <div className="min-w-0 flex-1">
-          <h3 className="font-semibold leading-snug">{p.name}</h3>
-          <p className="text-sm text-black/60">
-            {p.unit} · <span className="tabular">{chf(p.priceRappen)}</span>/Stk ·{" "}
-            <a href={p.url} target="_blank" rel="noreferrer" className="hover:text-black hover:underline">
+          <h3 className="text-[18px] font-bold leading-snug">{p.name}</h3>
+          <p>
+            {p.unit} · <span className="tabular">{chf(p.priceRappen)}</span>/Stk
+          </p>
+          <p className="mt-1 text-sm">
+            <b>{p.packSize}er-Karton</b> · {chf(p.priceRappen * p.packSize)}
+            {p.minQty > p.packSize && <> · mind. {p.minQty} Stk</>}
+            {" · "}
+            <a href={p.url} target="_blank" rel="noreferrer" className="link whitespace-nowrap">
               Shop ↗
             </a>
           </p>
-          <p className="mt-1.5 flex flex-wrap gap-1.5 text-xs">
-            <span className="rounded-full bg-leaf-50 px-2 py-0.5 font-medium text-leaf-800 ring-1 ring-leaf-200">
-              {p.packSize}er-Karton · {chf(p.priceRappen * p.packSize)}
-            </span>
-            {p.minQty > p.packSize && (
-              <span className="rounded-full bg-black/[.04] px-2 py-0.5 text-black/60">mind. {p.minQty} Stk</span>
-            )}
-            {p.soldOut && (
-              <span className="rounded-full bg-red-50 px-2 py-0.5 font-medium text-red-700">vergriffen</span>
-            )}
-          </p>
         </div>
       </div>
 
-      <div className="mt-auto space-y-3 border-t border-black/5 bg-black/[.015] px-4 py-3">
+      <div className="mt-5 space-y-3 border-t border-line pt-4">
         <div className="flex items-center justify-between gap-3">
           <CartonMeter total={previewTotal} packSize={p.packSize} soldOut={p.soldOut} />
-          <span className="tabular shrink-0 text-sm text-black/60">
-            Alle: <b className="text-black">{previewTotal}</b> Stk
+          <span className="tabular shrink-0 text-sm">
+            Alle: <b>{previewTotal}</b> Stk
           </span>
         </div>
-        <p className="text-sm">{status}</p>
-
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <div className="flex items-center rounded-lg bg-white ring-1 ring-black/10">
-            <button
-              type="button"
-              onClick={() => change(qty - 1)}
-              disabled={!open || qty === 0}
-              className="grid size-9 place-items-center rounded-l-lg text-lg hover:bg-black/5 disabled:opacity-30"
-              aria-label="Weniger"
-            >
-              −
-            </button>
-            <input
-              inputMode="numeric"
-              value={qty}
-              onChange={(e) => change(Number(e.target.value.replace(/\D/g, "")) || 0)}
-              disabled={!open || (p.soldOut && qty === 0)}
-              className="tabular w-10 bg-transparent text-center font-semibold outline-none"
-              aria-label={`Deine Anzahl ${p.name}`}
-            />
-            <button
-              type="button"
-              onClick={() => change(qty + 1)}
-              disabled={!open || p.soldOut}
-              className="grid size-9 place-items-center rounded-r-lg text-lg hover:bg-black/5 disabled:opacity-30"
-              aria-label="Mehr"
-            >
-              +
-            </button>
-          </div>
-
-          {open && !p.soldOut && previewMissing > 0 && (
-            <button
-              type="button"
-              onClick={() => change(qty + previewMissing)}
-              className="whitespace-nowrap rounded-lg bg-amber-100 px-2.5 py-1.5 text-xs font-medium text-amber-900 hover:bg-amber-200"
-              title="Den angefangenen Karton selbst auffüllen"
-            >
-              +{previewMissing} auffüllen
-            </button>
-          )}
-
-          <span className="ml-auto whitespace-nowrap text-right text-xs text-black/50">
-            {pending || !synced ? (
-              "speichert …"
-            ) : myQty > 0 ? (
-              myAllocated === myQty ? (
-                <span className="text-leaf-700">✓ deine {myQty} sind dabei</span>
-              ) : (
-                <span className="text-amber-800">
-                  {myAllocated} von {myQty} dabei
-                </span>
-              )
-            ) : null}
-          </span>
-        </div>
+        <div className="min-h-7 text-sm">{status}</div>
       </div>
-      {error && <p className="border-t border-red-100 bg-red-50 px-4 py-2 text-sm text-red-700">{error}</p>}
+
+      <div className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-3 pt-4">
+        <div className="flex items-center rounded-[16px] border border-line-strong">
+          <button
+            type="button"
+            onClick={() => change(qty - 1)}
+            disabled={!open || qty === 0}
+            className="grid size-11 place-items-center rounded-l-[15px] text-xl hover:bg-hover disabled:text-disabled disabled:hover:bg-transparent"
+            aria-label="Weniger"
+          >
+            −
+          </button>
+          <input
+            inputMode="numeric"
+            value={qty}
+            onChange={(e) => change(Number(e.target.value.replace(/\D/g, "")) || 0)}
+            disabled={!open || (p.soldOut && qty === 0)}
+            className="tabular w-10 bg-transparent text-center text-lg font-bold outline-none"
+            aria-label={`Deine Anzahl ${p.name}`}
+          />
+          <button
+            type="button"
+            onClick={() => change(qty + 1)}
+            disabled={!open || p.soldOut}
+            className="grid size-11 place-items-center rounded-r-[15px] text-xl hover:bg-hover disabled:text-disabled disabled:hover:bg-transparent"
+            aria-label="Mehr"
+          >
+            +
+          </button>
+        </div>
+
+        {open && !p.soldOut && previewMissing > 0 && (
+          <button
+            type="button"
+            onClick={() => change(qty + previewMissing)}
+            className="action-link text-sm"
+            title="Den angefangenen Karton selbst auffüllen"
+          >
+            +{previewMissing} auffüllen
+          </button>
+        )}
+
+        <span className="ml-auto text-right text-sm" aria-live="polite">
+          {pending || !synced ? (
+            "speichert …"
+          ) : myQty > 0 ? (
+            myAllocated === myQty ? (
+              <>✓ Deine {myQty} sind dabei</>
+            ) : (
+              <>
+                {myAllocated} von {myQty} dabei
+              </>
+            )
+          ) : null}
+        </span>
+      </div>
+      {error && <p className="notice tone-rueebli mt-4 text-sm">{error}</p>}
     </article>
   );
 }
