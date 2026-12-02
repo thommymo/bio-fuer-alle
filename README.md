@@ -6,7 +6,7 @@ Wöchentliche Sammelbestellung bei [biofueralle.ch](https://biofueralle.ch) für
 
 - Alle melden sich mit Google (@smartive.ch) an und wählen Stückzahlen. Jede Person wird in der DB registriert (`users`).
 - **Produkte fügen die Bestellenden selbst hinzu:** Link von biofueralle.ch einfügen. Die App prüft den Link und übernimmt Name, Preis, Artikelnummer, Bild, Verfügbarkeit sowie die Regeln des Shops (**Mindestabnahme** und **Abnahmeintervall** = Kartongrösse). Vergriffene Artikel ohne Mengenangabe können erst hinzugefügt werden, wenn sie wieder lieferbar sind.
-- **Bestellschluss: jeden Freitag 17:00** (Europe/Zurich). Danach startet automatisch die nächste Runde.
+- **Bestellschluss: jeden Freitag 17:00** (Europe/Zurich). Danach startet automatisch die nächste Runde. Geliefert wird am Donnerstag darauf zu smartive.
 - Bestellt wird nur, was die Regeln von biofüralle erfüllt: ein Vielfaches des Abnahmeintervalls (ganze Kartons) und mindestens die Mindestabnahme.
 - Was nicht in einen vollen Karton passt, fällt raus, und zwar **wer zuletzt bestellt hat zuerst**. Wer seine Menge später erhöht, steht mit den zusätzlichen Stück hinten an. Die Reststücke gehen mit ihrem ursprünglichen Vorrang in die nächste Runde.
 - Bestellt wird erst ab **CHF 300 Bestellwert** (gratis Versand). Wird der Wert bis Freitag nicht erreicht, wird die ganze Runde in die nächste Woche übernommen.

@@ -44,6 +44,9 @@ export default async function OrderPage() {
         <details className="group max-w-3xl">
           <summary className="action-link list-none">So funktioniert&apos;s</summary>
           <ul className="mt-4 list-disc space-y-1.5 pl-5">
+            <li>
+              Bestellen bis <b>Freitag, 17:00</b>. Die Lieferung ist am <b>Donnerstag darauf</b> bei smartive.
+            </li>
             <li>Bestellt wird nur in ganzen Kartons, so wie biofüralle es verlangt.</li>
             <li>
               Was nicht in einen vollen Karton passt, fällt raus: <b>Wer zuletzt bestellt hat, zuerst.</b> Diese
