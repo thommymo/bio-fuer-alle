@@ -100,11 +100,30 @@ export const orderItems = pgTable(
     allocated: integer("allocated"),
     /** true, wenn der Chunk aus einer früheren Runde übernommen wurde. */
     carriedOver: boolean("carried_over").notNull().default(false),
+    /** Beim Abschluss festgehaltener Stückpreis – spätere Preisänderungen ändern die Abrechnung nicht. */
+    unitPriceRappen: integer("unit_price_rappen"),
   },
   (t) => [
     index("order_items_round_idx").on(t.roundId),
     index("order_items_round_user_idx").on(t.roundId, t.userId),
   ],
+);
+
+/** Wer seinen Anteil einer Runde bezahlt hat (vom Admin manuell abgehakt). */
+export const payments = pgTable(
+  "payments",
+  {
+    id: serial("id").primaryKey(),
+    roundId: integer("round_id")
+      .notNull()
+      .references(() => rounds.id),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id),
+    paidAt: timestamp("paid_at", { withTimezone: true }).notNull().defaultNow(),
+    markedBy: uuid("marked_by").references(() => users.id),
+  },
+  (t) => [uniqueIndex("payments_round_user").on(t.roundId, t.userId)],
 );
 
 export type User = typeof users.$inferSelect;

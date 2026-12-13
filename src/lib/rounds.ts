@@ -70,9 +70,13 @@ async function closeRoundTx(
   if (a.reachesMinimum) {
     // Zuteilung festschreiben; was nicht in einen vollen Karton passt, wandert
     // mit seinem ursprünglichen Zeitstempel (= Vorrang) in die nächste Runde.
+    const price = new Map(prods.map((p) => [p.id, p.priceRappen]));
     for (const c of chunks) {
       const allocated = a.byChunk.get(c.id) ?? 0;
-      await tx.update(orderItems).set({ allocated }).where(eq(orderItems.id, c.id));
+      await tx
+        .update(orderItems)
+        .set({ allocated, unitPriceRappen: price.get(c.productId) ?? null })
+        .where(eq(orderItems.id, c.id));
       const rest = c.quantity - allocated;
       if (rest > 0) {
         await tx.insert(orderItems).values({
@@ -183,11 +187,17 @@ export async function loadRound(roundId: number) {
     .orderBy(asc(orderItems.queuedAt), asc(orderItems.id));
   // Abgeschlossene Runden zeigen auch Produkte, die inzwischen ausgeblendet sind.
   const usedIds = round.status === "open" ? [] : [...new Set(chunks.map((c) => c.productId))];
-  const prods = await db
+  const current = await db
     .select()
     .from(products)
     .where(usedIds.length ? or(eq(products.active, true), inArray(products.id, usedIds)) : eq(products.active, true))
     .orderBy(asc(products.sortOrder));
+  // Abgeschlossene Runden rechnen mit dem beim Abschluss festgehaltenen Preis.
+  const frozen = new Map<number, number>();
+  if (round.status !== "open") {
+    for (const c of chunks) if (c.unitPriceRappen != null) frozen.set(c.productId, c.unitPriceRappen);
+  }
+  const prods = current.map((p) => (frozen.has(p.id) ? { ...p, priceRappen: frozen.get(p.id)! } : p));
   const userIds = [...new Set(chunks.map((c) => c.userId))];
   const people = userIds.length
     ? await db.select().from(users).where(inArray(users.id, userIds))

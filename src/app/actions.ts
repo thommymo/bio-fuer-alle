@@ -14,6 +14,7 @@ import {
   setQuantity,
   UserError,
 } from "@/lib/rounds";
+import { setPaid } from "@/lib/payments";
 import {
   addProductFromLink,
   deleteProduct,
@@ -156,5 +157,18 @@ export async function deleteProductAction(productId: number): Promise<ActionResu
     return { ok: false, error: "Löschen fehlgeschlagen. Bitte Seite neu laden." };
   }
   revalidateAll();
+  return { ok: true };
+}
+
+export async function setPaidAction(roundId: number, userId: string, paid: boolean): Promise<ActionResult> {
+  const admin = await requireAdmin();
+  try {
+    await setPaid(roundId, userId, paid, admin.id);
+  } catch (e) {
+    if (e instanceof UserError) return { ok: false, error: e.message };
+    console.error(e);
+    return { ok: false, error: "Speichern fehlgeschlagen. Bitte Seite neu laden." };
+  }
+  revalidatePath("/admin");
   return { ok: true };
 }

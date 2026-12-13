@@ -1,4 +1,5 @@
 import { linesByUser } from "@/lib/allocation";
+import { PaidToggle } from "./paid-toggle";
 import { chf } from "@/lib/money";
 import type { RoundView } from "@/lib/rounds";
 
@@ -152,8 +153,8 @@ export function ShopOrderList({ view }: { view: RoundView }) {
   );
 }
 
-/** Aufteilung nach dem Liefern: wer bekommt was und schuldet wie viel. */
-export function SplitList({ view }: { view: RoundView }) {
+/** Aufteilung nach dem Liefern: wer bekommt was, schuldet wie viel und hat schon bezahlt. */
+export function SplitList({ view, paid }: { view: RoundView; paid?: Set<string> }) {
   const lines = linesByUser(view.chunks, view.allocation.byChunk);
   const rows = [...lines.entries()]
     .map(([uid, m]) => {
@@ -169,25 +170,49 @@ export function SplitList({ view }: { view: RoundView }) {
     .filter((r) => r.items.length > 0)
     .sort((a, b) => a.user.name.localeCompare(b.user.name, "de"));
 
+  if (rows.length === 0) return <p>Niemand bekommt etwas aus dieser Runde.</p>;
+
+  const paidRows = paid ? rows.filter((r) => paid.has(r.user.id)) : [];
+  const openSum = rows.filter((r) => !paid?.has(r.user.id)).reduce((s, r) => s + r.sum, 0);
+
   return (
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-      {rows.map((r) => (
-        <div key={r.user.id} className="card p-5">
-          <div className="flex items-baseline justify-between gap-2">
-            <span className="font-bold">{r.user.name}</span>
-            <span className="title tabular text-[22px]">{chf(r.sum)}</span>
+    <div className="space-y-4">
+      {paid && (
+        <p>
+          <b>
+            {paidRows.length} von {rows.length}
+          </b>{" "}
+          haben bezahlt{openSum > 0 && <> · noch offen {chf(openSum)}</>}
+        </p>
+      )}
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {rows.map((r) => (
+          <div key={r.user.id} className="card flex flex-col p-5">
+            <div className="flex items-baseline justify-between gap-2">
+              <span className="font-bold">{r.user.name}</span>
+              <span className="title tabular text-[22px]">{chf(r.sum)}</span>
+            </div>
+            <p className="text-sm">{r.user.email}</p>
+            <ul className="mt-3 space-y-1">
+              {r.items.map(({ p, n }) => (
+                <li key={p.id}>
+                  <span className="tabular">{n}×</span> {p.name}
+                </li>
+              ))}
+            </ul>
+            {paid && (
+              <div className="mt-auto pt-4">
+                <PaidToggle
+                  roundId={view.round.id}
+                  userId={r.user.id}
+                  name={r.user.name}
+                  paid={paid.has(r.user.id)}
+                />
+              </div>
+            )}
           </div>
-          <p className="text-sm">{r.user.email}</p>
-          <ul className="mt-3 space-y-1">
-            {r.items.map(({ p, n }) => (
-              <li key={p.id}>
-                <span className="tabular">{n}×</span> {p.name}
-              </li>
-            ))}
-          </ul>
-        </div>
-      ))}
-      {rows.length === 0 && <p>Niemand bekommt etwas aus dieser Runde.</p>}
+        ))}
+      </div>
     </div>
   );
 }

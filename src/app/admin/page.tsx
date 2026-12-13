@@ -9,11 +9,13 @@ import {
   updateProductAction,
 } from "@/app/actions";
 import { DeleteProductButton } from "@/components/delete-product-button";
+import { PaidToggle } from "@/components/paid-toggle";
 import { PeopleMatrix, ShopOrderList, SplitList } from "@/components/round-tables";
 import { db } from "@/db";
 import { products as productsTable, users, type RoundStatus } from "@/db/schema";
 import { formatDate, formatDeadline } from "@/lib/deadline";
 import { chf } from "@/lib/money";
+import { openBalances, paidUserIds } from "@/lib/payments";
 import { openRoundQtyByProduct } from "@/lib/products";
 import { getOpenRound, listRounds, loadRound } from "@/lib/rounds";
 
@@ -42,6 +44,12 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
     .where(isNull(productsTable.deletedAt))
     .orderBy(asc(productsTable.sortOrder));
   const openQty = await openRoundQtyByProduct(open.id);
+  const billable = r.status === "closed" || r.status === "ordered";
+  const [paid, balances] = await Promise.all([
+    billable ? paidUserIds(r.id) : Promise.resolve(undefined),
+    openBalances(),
+  ]);
+  const openTotal = balances.reduce((s, b) => s + b.totalRappen, 0);
 
   return (
     <div className="space-y-12">
@@ -108,6 +116,58 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
         </div>
       </section>
 
+      <section className="space-y-4" aria-labelledby="zahlungen">
+        <h2 id="zahlungen" className="title text-[22px]">
+          {balances.length === 0 ? (
+            "Alle haben bezahlt"
+          ) : (
+            <>
+              Offene Zahlungen · {chf(openTotal)}
+            </>
+          )}
+        </h2>
+        {balances.length === 0 ? (
+          <p>Aus abgeschlossenen Runden ist nichts mehr offen.</p>
+        ) : (
+          <div className="table-wrap">
+            <table>
+              <caption className="sr-only">Offene Zahlungen pro Person</caption>
+              <thead>
+                <tr>
+                  <th>Person</th>
+                  <th>Runden (abhaken = bezahlt)</th>
+                  <th className="text-right">Offen</th>
+                </tr>
+              </thead>
+              <tbody>
+                {balances.map((b) => (
+                  <tr key={b.userId}>
+                    <td>
+                      <b>{b.name}</b>
+                      <span className="block">{b.email}</span>
+                    </td>
+                    <td>
+                      <ul className="flex flex-wrap gap-x-6 gap-y-2">
+                        {b.rounds.map((x) => (
+                          <li key={x.roundId} className="flex items-center gap-2">
+                            <PaidToggle roundId={x.roundId} userId={b.userId} name={b.name} paid={false} compact />
+                            <Link href={`/admin?round=${x.roundId}`} className="link">
+                              {formatDate(x.deadline)}
+                            </Link>
+                            <span className="tabular">{chf(x.amountRappen)}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </td>
+                    <td className="tabular text-right font-bold">{chf(b.totalRappen)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
       {r.status === "carried_over" ? (
         <p className="notice tone-sesam">
           Diese Runde hat den Mindestbestellwert nicht erreicht. Alle Bestellungen wurden in die nächste Runde
@@ -123,8 +183,11 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
             <ShopOrderList view={view} />
           </section>
           <section className="space-y-4">
-            <h2 className="title text-[22px]">Aufteilung</h2>
-            <SplitList view={view} />
+            <h2 className="title text-[22px]">
+              Aufteilung
+              {!billable && <span className="status tone-lavendel ml-3 align-middle">Prognose</span>}
+            </h2>
+            <SplitList view={view} paid={paid} />
           </section>
           {r.status === "open" && (
             <section className="space-y-4">
