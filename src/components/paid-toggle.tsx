@@ -10,6 +10,7 @@ export function PaidToggle({
   name,
   paid,
   compact = false,
+  readOnly = false,
 }: {
   roundId: number;
   userId: string;
@@ -17,9 +18,19 @@ export function PaidToggle({
   paid: boolean;
   /** Nur Checkbox ohne Status-Label */
   compact?: boolean;
+  /** Nur Status anzeigen, nicht abhaken */
+  readOnly?: boolean;
 }) {
   const [pending, startTransition] = useTransition();
   const [optimistic, setOptimistic] = useOptimistic(paid);
+
+  if (readOnly) {
+    return paid ? (
+      <span className="status tone-minze">✓ bezahlt</span>
+    ) : (
+      <span className="status tone-sesam">offen</span>
+    );
+  }
 
   return (
     <label className="inline-flex cursor-pointer items-center gap-2 font-bold">

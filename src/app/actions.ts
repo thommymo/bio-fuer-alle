@@ -4,7 +4,7 @@ import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { AuthError } from "next-auth";
 import { redirect } from "next/navigation";
-import { requireAdmin, requireUser, signIn, signOut } from "@/auth";
+import { canMarkPaid, requireAdmin, requireUser, signIn, signOut } from "@/auth";
 import { db } from "@/db";
 import { products } from "@/db/schema";
 import {
@@ -161,14 +161,16 @@ export async function deleteProductAction(productId: number): Promise<ActionResu
 }
 
 export async function setPaidAction(roundId: number, userId: string, paid: boolean): Promise<ActionResult> {
-  const admin = await requireAdmin();
+  const user = await requireUser();
+  if (!canMarkPaid(user.email)) return { ok: false, error: "Nur Thomas kann Zahlungen abhaken." };
   try {
-    await setPaid(roundId, userId, paid, admin.id);
+    await setPaid(roundId, userId, paid, user.id);
   } catch (e) {
     if (e instanceof UserError) return { ok: false, error: e.message };
     console.error(e);
     return { ok: false, error: "Speichern fehlgeschlagen. Bitte Seite neu laden." };
   }
   revalidatePath("/admin");
+  revalidatePath("/bestellungen");
   return { ok: true };
 }

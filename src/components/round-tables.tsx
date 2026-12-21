@@ -154,7 +154,17 @@ export function ShopOrderList({ view }: { view: RoundView }) {
 }
 
 /** Aufteilung nach dem Liefern: wer bekommt was, schuldet wie viel und hat schon bezahlt. */
-export function SplitList({ view, paid }: { view: RoundView; paid?: Set<string> }) {
+export function SplitList({
+  view,
+  paid,
+  canMark = false,
+  highlightUserId,
+}: {
+  view: RoundView;
+  paid?: Set<string>;
+  canMark?: boolean;
+  highlightUserId?: string;
+}) {
   const lines = linesByUser(view.chunks, view.allocation.byChunk);
   const rows = [...lines.entries()]
     .map(([uid, m]) => {
@@ -187,7 +197,10 @@ export function SplitList({ view, paid }: { view: RoundView; paid?: Set<string> 
       )}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {rows.map((r) => (
-          <div key={r.user.id} className="card flex flex-col p-5">
+          <div
+            key={r.user.id}
+            className={`card flex flex-col p-5 ${r.user.id === highlightUserId ? "ring-2 ring-sesam" : ""}`}
+          >
             <div className="flex items-baseline justify-between gap-2">
               <span className="font-bold">{r.user.name}</span>
               <span className="title tabular text-[22px]">{chf(r.sum)}</span>
@@ -207,6 +220,7 @@ export function SplitList({ view, paid }: { view: RoundView; paid?: Set<string> 
                   userId={r.user.id}
                   name={r.user.name}
                   paid={paid.has(r.user.id)}
+                  readOnly={!canMark}
                 />
               </div>
             )}

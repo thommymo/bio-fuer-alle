@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { asc, eq, isNull } from "drizzle-orm";
-import { requireAdmin } from "@/auth";
+import { canMarkPaid, requireAdmin } from "@/auth";
 import {
   closeNowAction,
   markOrderedAction,
@@ -10,24 +10,21 @@ import {
 } from "@/app/actions";
 import { DeleteProductButton } from "@/components/delete-product-button";
 import { PaidToggle } from "@/components/paid-toggle";
-import { PeopleMatrix, ShopOrderList, SplitList } from "@/components/round-tables";
+import { PeopleMatrix, ShopOrderList } from "@/components/round-tables";
 import { db } from "@/db";
-import { products as productsTable, users, type RoundStatus } from "@/db/schema";
+import { products as productsTable, users } from "@/db/schema";
+import { ROUND_STATUS } from "@/lib/round-status";
 import { formatDate, formatDeadline } from "@/lib/deadline";
 import { chf } from "@/lib/money";
-import { openBalances, paidUserIds } from "@/lib/payments";
+import { openBalances } from "@/lib/payments";
 import { openRoundQtyByProduct } from "@/lib/products";
 import { getOpenRound, listRounds, loadRound } from "@/lib/rounds";
 
-const STATUS: Record<RoundStatus, { label: string; cls: string }> = {
-  open: { label: "offen", cls: "tone-lavendel" },
-  closed: { label: "zu bestellen", cls: "tone-sesam" },
-  ordered: { label: "bestellt", cls: "tone-minze" },
-  carried_over: { label: "übertragen (< 300)", cls: "tone-rueebli" },
-};
+const STATUS = ROUND_STATUS;
 
 export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
-  await requireAdmin();
+  const admin = await requireAdmin();
+  const canMark = canMarkPaid(admin.email);
   const open = await getOpenRound();
   const rounds = await listRounds(30);
   const { round: roundParam, refreshed, failed } = await searchParams;
@@ -44,11 +41,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
     .where(isNull(productsTable.deletedAt))
     .orderBy(asc(productsTable.sortOrder));
   const openQty = await openRoundQtyByProduct(open.id);
-  const billable = r.status === "closed" || r.status === "ordered";
-  const [paid, balances] = await Promise.all([
-    billable ? paidUserIds(r.id) : Promise.resolve(undefined),
-    openBalances(),
-  ]);
+  const balances = await openBalances();
   const openTotal = balances.reduce((s, b) => s + b.totalRappen, 0);
 
   return (
@@ -56,7 +49,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="title text-[40px]">Admin</h1>
-          <p>Bestellliste für biofüralle, Aufteilung und Produkte.</p>
+          <p>Bestellliste für biofüralle, Zahlungen und Produkte.</p>
         </div>
         <nav className="flex flex-wrap gap-2" aria-label="Runden">
           {rounds.map((x) => (
@@ -135,7 +128,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
               <thead>
                 <tr>
                   <th>Person</th>
-                  <th>Runden (abhaken = bezahlt)</th>
+                  <th>{canMark ? "Runden (abhaken = bezahlt)" : "Runden"}</th>
                   <th className="text-right">Offen</th>
                 </tr>
               </thead>
@@ -150,8 +143,10 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
                       <ul className="flex flex-wrap gap-x-6 gap-y-2">
                         {b.rounds.map((x) => (
                           <li key={x.roundId} className="flex items-center gap-2">
-                            <PaidToggle roundId={x.roundId} userId={b.userId} name={b.name} paid={false} compact />
-                            <Link href={`/admin?round=${x.roundId}`} className="link">
+                            {canMark && (
+                              <PaidToggle roundId={x.roundId} userId={b.userId} name={b.name} paid={false} compact />
+                            )}
+                            <Link href={`/bestellungen?round=${x.roundId}`} className="link">
                               {formatDate(x.deadline)}
                             </Link>
                             <span className="tabular">{chf(x.amountRappen)}</span>
@@ -182,13 +177,13 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
             </h2>
             <ShopOrderList view={view} />
           </section>
-          <section className="space-y-4">
-            <h2 className="title text-[22px]">
-              Aufteilung
-              {!billable && <span className="status tone-lavendel ml-3 align-middle">Prognose</span>}
-            </h2>
-            <SplitList view={view} paid={paid} />
-          </section>
+          <p>
+            Wer was bekommt und bezahlt hat, steht unter{" "}
+            <Link href={`/bestellungen?round=${r.id}`} className="link">
+              Bestellungen
+            </Link>
+            .
+          </p>
           {r.status === "open" && (
             <section className="space-y-4">
               <h2 className="title text-[22px]">Alle Wünsche</h2>

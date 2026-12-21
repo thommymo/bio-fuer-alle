@@ -21,6 +21,7 @@ export async function Header() {
           >
             <NavLink href="/">Bestellen</NavLink>
             <NavLink href="/uebersicht">Übersicht</NavLink>
+            <NavLink href="/bestellungen">Bestellungen</NavLink>
             {user.isAdmin && <NavLink href="/admin">Admin</NavLink>}
           </nav>
         )}

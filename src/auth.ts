@@ -29,6 +29,16 @@ export function isAdminEmail(email?: string | null) {
   return admins.includes(email.toLowerCase());
 }
 
+/** Wer «bezahlt» abhaken darf. Kommagetrennt, Standard: thomas@smartive.ch. */
+export function canMarkPaid(email?: string | null) {
+  if (!email) return false;
+  const list = (process.env.PAYMENT_EMAILS || "thomas@smartive.ch")
+    .split(",")
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean);
+  return list.includes(email.toLowerCase());
+}
+
 function emailAllowed(email?: string | null) {
   return !!email && email.toLowerCase().endsWith(`@${ALLOWED_DOMAIN}`);
 }
